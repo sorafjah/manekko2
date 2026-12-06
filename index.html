@@ -111,6 +111,10 @@ ruby rt{font-size:.5em;font-weight:400}
 .stop{pointer-events:auto;min-height:52px;min-width:88px;border:none;border-radius:14px;background:rgba(255,255,255,.92);font-size:20px;font-weight:700;
   box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .hud .grow{flex:1}
+.hud.three{gap:8px}
+.hud.three #hudGrow2{order:1}
+.hud.three #hudScore3{order:2}
+.hud.three .pill{padding:6px 12px;font-size:clamp(18px,2.8vw,32px)}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,92vw);text-align:center;pointer-events:none}
 #msg .box{display:inline-block;background:rgba(255,255,255,.95);border:6px solid var(--main);border-radius:24px;padding:14px 34px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
 #msgMain{font-size:clamp(28px,4.6vw,50px);font-weight:700;line-height:1.5;color:var(--ink)}
@@ -140,6 +144,7 @@ ruby rt{font-size:.5em;font-weight:400}
 .res .lr .ex{display:block;font-size:17px;color:#5A6878;font-style:normal}
 .res .lr.wide div{min-width:200px;font-size:24px}
 .res .lr.wide em{font-size:64px;line-height:1.3}
+.res .lr.wide.three div{min-width:170px}
 .res .lr em{font-style:normal;font-size:34px;font-variant-numeric:tabular-nums}
 .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{min-height:64px;min-width:200px;padding:6px 22px;border-radius:16px;font-size:24px;font-weight:700;border:3px solid var(--line);background:#fff;line-height:1.7}
@@ -189,6 +194,7 @@ ruby rt{font-size:.5em;font-weight:400}
     <div class="pill" id="hudTime" hidden>のこり 30秒</div>
     <div class="grow" id="hudGrow2" hidden></div>
     <div class="pill" id="hudScore2" hidden>タッチ 0</div>
+    <div class="pill" id="hudScore3" hidden>タッチ 0</div>
   </div>
   <div id="msg" hidden><div class="box"><div id="msgMain"></div><div id="msgSub"></div><div id="msgBar" hidden><i></i></div></div></div>
 </section>
@@ -224,7 +230,7 @@ ruby rt{font-size:.5em;font-weight:400}
     <div class="sheet-b scroll">
       <ol>
         <li>iPadを<ruby>大<rt>おお</rt></ruby>きな<ruby>画面<rt>がめん</rt></ruby>に つないで、<ruby>体<rt>からだ</rt></ruby>ぜんたいが うつるところに おいてね。</li>
-        <li>「はじめる」を おしたら、<ruby>両手<rt>りょうて</rt></ruby>を あげてね。あげた<ruby>人<rt>ひと</rt></ruby>を おぼえるよ。ふたりの ときは、ひとりずつ <ruby>両手<rt>りょうて</rt></ruby>を あげてね。</li>
+        <li>「はじめる」を おしたら、<ruby>両手<rt>りょうて</rt></ruby>を あげてね。あげた<ruby>人<rt>ひと</rt></ruby>を おぼえるよ。ふたりや さんにんの ときは、ひとりずつ <ruby>両手<rt>りょうて</rt></ruby>を あげてね。</li>
         <li><ruby>光<rt>ひか</rt></ruby>っている<ruby>手<rt>て</rt></ruby>で、<ruby>出<rt>で</rt></ruby>てくる<ruby>的<rt>まと</rt></ruby>に タッチしてね。</li>
         <li>とちゅうで うつらなくなったら、もういちど <ruby>両手<rt>りょうて</rt></ruby>を あげると つづきから はじまるよ。</li>
       </ol>
@@ -265,7 +271,7 @@ const DEF = {
   mode:'touch', players:1, team:'vs', camera:'user', mirror:true, video:'full', model:'full',
   time:30, hands:'both', lr:false, side:'any', area:'edge',
   size:'m', shape:'circle', count:1, life:'normal', sound:true,
-  colOne:'#1AA6C9', colR:'#E5487A', colL:'#1AA6C9', colP1:'#E5487A', colP2:'#1AA6C9', colVer:2,
+  colOne:'#1AA6C9', colR:'#E5487A', colL:'#1AA6C9', colP1:'#E5487A', colP2:'#1AA6C9', colP3:'#D99A00', share:'own', lay2:'split', lay3:'one', colVer:2,
   chasePath:'mix', chaseSpeed:'normal',
   slashKind:'mix', slashPath:'mix', slashSpeed:'normal', slashEase:'normal', slashCount:3,
   handsBy:{touch:'both', slash:'both', chase:'both', both:'both', order:'both', stop:'both', sort:'both', trace:'both'},
@@ -324,9 +330,16 @@ const MODE_NAME = {touch:'タッチ', chase:'おいかけ', slash:'きる', both
 
 const SCHEMA = [
   {grp:'あそびかた'},
-  {key:'players', label:'にんずう', type:'seg', opts:[[1,'ひとり'],[2,'ふたり']]},
+  {key:'lay2', label:R_('画面','がめん'), type:'seg', opts:[['split',R_('左','ひだり')+'と '+R_('右','みぎ')+'に わける'],['one','ひとつの '+R_('画面','がめん')]], show:()=>S.players===2,
+    hint:'ひとつの '+R_('画面','がめん')+'：ふたりで おなじ '+R_('画面','がめん')+'を つかうよ。なぞりは ふたりで ひとつを なぞるよ。'},
+  {key:'lay3', label:R_('画面','がめん'), type:'seg', opts:[['one','ひとつの '+R_('画面','がめん')],['split','3つに わける']], show:()=>S.players===3,
+    hint:'さんにんは、よこに '+R_('広','ひろ')+'い ばしょで、'+R_('大','おお')+'きな '+R_('画面','がめん')+'に うつすときに つかってね。3つに わける：'+R_('左','ひだり')+'・まんなか・'+R_('右','みぎ')+'に わかれて、それぞれの ばしょに '+R_('的','まと')+'が '+R_('出','で')+'るよ。ひとつの '+R_('画面','がめん')+'の ときは、なぞりは さんにんで ひとつを なぞるよ。'},
+  {key:'share', label:R_('的','まと')+'の'+R_('色','いろ'), type:'seg', opts:[['own','じぶんの '+R_('色','いろ')+'だけ'],['all','みんなの '+R_('的','まと')]], show:()=>(S.players===2 && S.lay2==='one') || (S.players===3 && S.lay3==='one'),
+    hint:'じぶんの '+R_('色','いろ')+'だけ：じぶんの '+R_('色','いろ')+'の '+R_('的','まと')+'だけ さわれるよ。みんなの '+R_('的','まと')+'：だれが さわっても いいよ。さわった '+R_('人','ひと')+'の '+R_('色','いろ')+'で '+R_('数','かず')+'が ふえるよ。'},
+  {key:'team', label:'さんにんのとき', type:'seg', opts:[['vs','きょうそう'],['coop','きょうりょく']], show:()=>S.players===3,
+    hint:'きょうりょく：さんにんの '+R_('数','かず')+'を あわせるよ。'},
   {key:'team', label:'ふたりのとき', type:'seg', opts:[['vs','きょうそう'],['coop','きょうりょく']], show:()=>S.players===2,
-    hint:'きょうりょく：ふたりの '+R_('数','かず')+'を あわせるよ。ふたりのときは、'+R_('画面','がめん')+'の '+R_('左','ひだり')+'と '+R_('右','みぎ')+'に わかれて、それぞれの がわに '+R_('的','まと')+'が '+R_('出','で')+'るよ。'},
+    hint:'きょうりょく：ふたりの '+R_('数','かず')+'を あわせるよ。'},
   {key:'time', label:R_('時間','じかん'), type:'step', min:10, max:300, step:10, unit:'秒'},
   {key:'hands', label:R_('使','つか')+'う'+R_('手','て'), type:'seg', show:()=>S.mode!=='both', opts:[['both',R_('両手','りょうて')],['R',R_('右手','みぎて')+'だけ'],['L',R_('左手','ひだりて')+'だけ']]},
   {key:'lr', label:R_('左右','さゆう')+'の'+R_('指定','してい'), type:'seg', opts:[[false,'なし'],[true,'あり']], show:()=>S.hands==='both' && S.players===1 && LR_MODES.includes(S.mode),
@@ -336,6 +349,9 @@ const SCHEMA = [
   {key:'colL', label:R_('左手','ひだりて')+'の'+R_('色','いろ'), type:'color', show:()=>designated()},
   {key:'colP1', label:R_('左','ひだり')+'がわの'+R_('人','ひと'), type:'color', show:()=>S.players===2},
   {key:'colP2', label:R_('右','みぎ')+'がわの'+R_('人','ひと'), type:'color', show:()=>S.players===2},
+  {key:'colP1', label:R_('左','ひだり')+'がわの'+R_('人','ひと'), type:'color', show:()=>S.players===3},
+  {key:'colP2', label:'まんなかの'+R_('人','ひと'), type:'color', show:()=>S.players===3},
+  {key:'colP3', label:R_('右','みぎ')+'がわの'+R_('人','ひと'), type:'color', show:()=>S.players===3},
   {key:'size', label:R_('的','まと')+'の'+R_('大','おお')+'きさ', type:'seg', opts:[['s',R_('小','しょう')],['m',R_('中','ちゅう')],['l',R_('大','だい')]], show:()=>S.mode!=='trace'},
   {key:'shape', label:R_('的','まと')+'の'+R_('形','かたち'), type:'seg', opts:[['circle','まる'],['star','ほし'],['heart','ハート']], show:()=>['touch','chase','both','stop'].includes(S.mode)},
 
@@ -429,7 +445,7 @@ const $ = id => document.getElementById(id);
 const scrStart=$('start'), scrStage=$('stage'), scrResult=$('result');
 const cv=$('cv'), ctx=cv.getContext('2d'), video=$('vid');
 const msgEl=$('msg'), msgMain=$('msgMain'), msgSub=$('msgSub'), msgBar=$('msgBar'), msgBarI=msgBar.querySelector('i');
-const hudScore=$('hudScore'), hudTime=$('hudTime'), hudScore2=$('hudScore2'), hudGrow2=$('hudGrow2');
+const hudScore=$('hudScore'), hudTime=$('hudTime'), hudScore2=$('hudScore2'), hudGrow2=$('hudGrow2'), hudScore3=$('hudScore3');
 
 /* ================= iPadの標準動作をおさえる ================= */
 document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false});
@@ -466,7 +482,7 @@ function renderModes(){
 }
 function renderPpl(){
   const seg=$('pplSeg'); seg.innerHTML='';
-  [[1,'ひとり'],[2,'ふたり']].forEach(([v,t])=>{
+  [[1,'ひとり'],[2,'ふたり'],[3,'さんにん']].forEach(([v,t])=>{
     const b=document.createElement('button'); b.textContent=t; if(S.players===v) b.className='on';
     b.addEventListener('click',()=>{ S.players=v; saveS(); renderPpl(); renderSummary(); });
     seg.appendChild(b);
@@ -481,7 +497,11 @@ function renderSummary(){
   if(S.mode==='order'){ const q=orderSeq(0); if(q.length) parts.push(q.slice(0,4).join('→')+(q.length>4?'…':'')); }
   if(S.mode==='sort'){ const o=SCHEMA.find(x=>x.key==='sortSet').opts.find(x=>x[0]===S.sortSet); if(o) parts.push(o[1]); }
   if(S.mode==='trace'){ const o=SCHEMA.find(x=>x.key==='traceShape').opts.find(x=>x[0]===S.traceShape); if(o) parts.push(o[1]); }
-  if(S.players===2) parts.push('ふたりで'+(S.team==='coop'?'きょうりょく':'きょうそう'));
+  if(S.players>=2){
+    const one = S.players===2 ? S.lay2==='one' : S.lay3==='one';
+    parts.push((S.players===2?'ふたりで':'さんにんで')+(S.team==='coop'?'きょうりょく':'きょうそう'));
+    parts.push(one ? 'ひとつの '+R_('画面','がめん')+'（'+(S.share==='all'?'みんなの '+R_('的','まと'):'じぶんの '+R_('色','いろ')+'だけ')+'）' : (S.players===2 ? R_('左','ひだり')+'と '+R_('右','みぎ')+'に わける' : '3つに わける'));
+  }
   if(S.mode!=='both') parts.push(S.hands==='both' ? R_('両手','りょうて') : S.hands==='R' ? R_('右手','みぎて')+'だけ' : R_('左手','ひだりて')+'だけ');
   if(S.hands==='both' && S.players===1 && LR_MODES.includes(S.mode)) parts.push(R_('左右','さゆう')+'の'+R_('指定','してい')+(S.lr?'あり':'なし'));
   if(S.mode==='touch' && designated()) parts.push(S.side==='any'?'どこでも':S.side==='same'?R_('同','おな')+'じがわ':R_('反対','はんたい')+'がわ');
@@ -733,9 +753,37 @@ function resetPlayers(){
   for(let i=0;i<S.players;i++) players.push(makePlayer(i));
 }
 const two = ()=> players.length===2;
-function pColor(i){ return i===0 ? S.colP1 : S.colP2; }
+// さんにん：画面を わけずに、さんにんで ひとつの 画面を つかう
+const three = ()=> players.length===3;
+const multi = ()=> players.length>=2;
+// 画面を わけるか（ふたり：はじめは わける、さんにん：はじめは ひとつの 画面）
+const split = ()=> (two() && S.lay2==='split') || (three() && S.lay3==='split');
+const shared = ()=> multi() && !split();
+// 色の なまえで よぶ とき（ひとつの 画面の とき と さんにんの とき）
+const named = ()=> shared() || three();
+// みんなの 的（だれが さわっても よい）
+const openAll = ()=> shared() && S.share==='all';
+// その 的を さわれる 人
+const whoCan = owner => openAll() ? players : [owner];
+function pColor(i){ return i===0 ? S.colP1 : i===1 ? S.colP2 : S.colP3; }
+// みんなの 的の 色（あそぶ 人の 色と かさならない 色）
+function neutralColor(){
+  const used = players.map(p=>p.color);
+  return ['#7C4DDB','#F07A18','#2C6BDF','#1FA85A','#E03A3A','#5A6878'].find(c=>!used.includes(c)) || '#5A6878';
+}
+function colorName(c){ const f = COLORS.find(x=>x[0]===c); return f ? f[1] : ''; }
+// 人の よびかた（ふたり：ひだりがわ・みぎがわ、さんにん：いろの なまえ）
+function plName(pl){ return named() ? colorName(pl.color)+'の '+R_('人','ひと') : sideName(pl); }
+// 的などの 色：みんなの 的の ときは 決まった 色
+function objColor(pl, h){ return openAll() ? neutralColor() : handColor(pl, h); }
+// とった 人が わかるように、さんにんの ときは 色の なまえを 出す
+function whoFloat(pl, x, y, text, size){
+  if(!named()) return false;
+  floats.push({x, y, text:colorName(pl.color)+' '+text, color:darkHex(pl.color, 0.78), t:0, max:1.0, size:size||Math.max(28, MIN*0.045)});
+  return true;
+}
 function handColor(pl, h){
-  if(two()) return colorsFixed ? pl.color : '#12906A';
+  if(multi()) return colorsFixed ? pl.color : '#12906A';
   return designated() ? (h==='R' ? S.colR : S.colL) : S.colOne;
 }
 function sideName(pl){ return pl.i===0 ? R_('左','ひだり')+'がわ' : R_('右','みぎ')+'がわ'; }
@@ -848,17 +896,23 @@ function newGame(){
   for(const pl of players){ pl.score=0; pl.byHand={R:0,L:0}; pl.spawnT=0; pl.lastAssign=[]; pl.rounds=0; pl.ordRound=0; pl.ordLast=null; pl.ordLastNext=null; pl.points=0; pl.trIdx=null; pl.stopOK=0; pl.stopN=0; pl.stop=null; pl.ord=null; pl.sort=null; pl.tr=null; }
   targets = []; particles = []; floats = []; chasers = []; items = []; pieces = []; slashFx = []; pairs = []; stopSt = null;
   gameStarted = false;
-  hudScore.hidden = true; hudTime.hidden = true; hudScore2.hidden = true; hudGrow2.hidden = true;
+  hudScore.hidden = true; hudTime.hidden = true; hudScore2.hidden = true; hudGrow2.hidden = true; hudScore3.hidden = true;
   updateHud();
 }
 function regMessage(){
   const slot = players.find(p=>!p.active);
   const RY = R_('両手','りょうて');
   if(regLost && slot){
-    if(!two()) setMsg('すがたが みえなくなったよ', RY+'を あげると つづきから はじまるよ', {bar:true});
+    if(!multi()) setMsg('すがたが みえなくなったよ', RY+'を あげると つづきから はじまるよ', {bar:true});
+    else if(named()) setMsg(colorName(slot.color)+'の '+R_('人','ひと')+'が みえなくなったよ', RY+'を あげると つづきから はじまるよ', {bar:true});
     else setMsg(sideName(slot)+'の '+R_('人','ひと')+'が みえなくなったよ', RY+'を あげると つづきから はじまるよ', {bar:true});
-  }else if(!two()){
+  }else if(!multi()){
     setMsg(RY+'を あげてね', 'あげた '+R_('人','ひと')+'を おぼえるよ', {bar:true});
+  }else if(three()){
+    const n = players.filter(p=>p.active).length;
+    if(n===0) setMsg('ひとりめ、'+RY+'を あげてね', 'さんにんで あそぶよ。ひとりずつ おぼえるよ', {bar:true});
+    else if(n===1) setMsg('ふたりめも '+RY+'を あげてね', 'ひとりめは おぼえたよ', {bar:true});
+    else setMsg('さんにんめも '+RY+'を あげてね', 'ふたりめまで おぼえたよ', {bar:true});
   }else if(!players.some(p=>p.active)){
     setMsg('ひとりめ、'+RY+'を あげてね', 'ふたりで あそぶよ。ひとりずつ おぼえるよ', {bar:true});
   }else{
@@ -872,7 +926,7 @@ function enterRegister(lost){
 }
 function enterCountdown(){
   phase = 'countdown'; cdT = 3.99; cdShown = -1; regMsgT = 0.6;
-  setMsg(two() ? 'ふたりとも おぼえたよ！' : 'おぼえたよ！', null);
+  setMsg(two() ? 'ふたりとも おぼえたよ！' : three() ? 'さんにんとも おぼえたよ！' : 'おぼえたよ！', null);
 }
 function enterPlay(){
   phase = 'play'; gameStarted = true;
@@ -880,7 +934,8 @@ function enterPlay(){
   if(S.mode==='stop'){ if(!stopSt) stopSetup(); else if(stopSt.phase==='stop'){ stopSt.phase='move'; stopSt.t=0; stopSt.dur=moveDur(); players.forEach(p=>{ p.stop=null; }); } }
   updateHud();
   hudScore.hidden=false; hudTime.hidden=false;
-  hudScore2.hidden=!two(); hudGrow2.hidden=!two();
+  hudScore2.hidden=!multi(); hudGrow2.hidden=!multi(); hudScore3.hidden=!three();
+  document.querySelector('#stage .hud').classList.toggle('three', three());
   setMsg('スタート！', null, {big:true, word:true, color:'#E5487A', pop:true});
   msgTimer = setTimeout(()=>{ if(phase==='play') setMsg(null); }, 750);
   SFX.go();
@@ -914,7 +969,7 @@ function renderResult(){
   };
   const num=$('resNum'), lbl=$('resLbl'), ext=$('resExtra');
   ext.hidden = true;
-  if(!two()){
+  if(!multi()){
     const pl = players[0];
     lbl.innerHTML = scoreTitle(); num.hidden=false; num.textContent = pl.score;
     const ex = extraText(pl); if(ex){ ext.innerHTML = ex; ext.hidden = false; }
@@ -924,13 +979,13 @@ function renderResult(){
       mk(R_('左手','ひだりて'), pl.byHand.L, handColor(pl,'L'));
     }
   }else if(S.team==='coop'){
-    lbl.innerHTML = 'ふたりで '+scoreTitle(); num.hidden=false;
-    num.textContent = players[0].score + players[1].score;
-    players.forEach(pl=>mk(sideName(pl), pl.score, pl.color, extraText(pl)));
+    lbl.innerHTML = (three() ? 'さんにんで ' : 'ふたりで ')+scoreTitle(); num.hidden=false;
+    num.textContent = players.reduce((a,pl)=>a+pl.score, 0);
+    players.forEach(pl=>mk(plName(pl), pl.score, pl.color, extraText(pl)));
   }else{
     lbl.innerHTML = scoreTitle(); num.hidden=true;
-    box.className='lr wide';
-    players.forEach(pl=>mk(sideName(pl), pl.score, pl.color, extraText(pl)));
+    box.className='lr wide' + (three() ? ' three' : '');
+    players.forEach(pl=>mk(plName(pl), pl.score, pl.color, extraText(pl)));
   }
 }
 function goHome(){
@@ -956,9 +1011,15 @@ $('btnHome').addEventListener('click', goHome);
 
 function updateHud(){
   hudTime.textContent = 'のこり ' + Math.max(0, Math.ceil(remain)) + '秒';
-  if(!two()){
+  if(!multi()){
     hudScore.textContent = scoreWord() + ' ' + (players[0] ? players[0].score : 0);
     hudScore.style.boxShadow = '';
+  }else if(named()){
+    [hudScore, hudScore2, hudScore3].slice(0, players.length).forEach((el,i)=>{
+      const pl = players[i];
+      el.textContent = colorName(pl.color) + ' ' + pl.score;
+      el.style.boxShadow = 'inset 0 0 0 5px '+pl.color+', 0 2px 8px rgba(0,0,0,.15)';
+    });
   }else{
     hudScore.textContent = scoreWord() + ' ' + players[0].score;
     hudScore2.textContent = scoreWord() + ' ' + players[1].score;
@@ -1035,7 +1096,7 @@ function onDetection(now){
       for(const h of ['R','L']){ slot.hands[h].seen=false; }
       regCand = null; SFX.reg();
       if(players.every(p=>p.active)){
-        if(two() && !colorsFixed){
+        if(multi() && !colorsFixed){
           // 画面の左にいる人を1人目（オレンジ）にする
           players.sort((a,b)=>a.cx-b.cx);
           players.forEach((p,i)=>{ p.i=i; p.color=pColor(i); });
@@ -1124,7 +1185,7 @@ function handR(){ return MIN*0.045; }
 function nextHand(pl){
   if(S.hands==='R') return 'R';
   if(S.hands==='L') return 'L';
-  if(two() || !S.lr || !LR_MODES.includes(S.mode)) return null;
+  if(multi() || !S.lr || !LR_MODES.includes(S.mode)) return null;
   let h = Math.random()<0.5 ? 'R' : 'L';
   const a = pl.lastAssign, n = a.length;
   if(n>=2 && a[n-1]===h && a[n-2]===h) h = (h==='R'?'L':'R');
@@ -1141,7 +1202,11 @@ function bodyRightDir(pl){
 
 // 2人のときの、それぞれの場所（画面の左半分・右半分）
 function zoneOf(pl){
-  if(!two()) return { xa:0, xb:W, outer:0 };
+  if(!split()) return { xa:0, xb:W, outer:0 };
+  if(three()){
+    const g3 = MIN*0.025, w3 = W/3;
+    return pl.i===0 ? { xa:0, xb:w3-g3, outer:-1 } : pl.i===1 ? { xa:w3+g3, xb:2*w3-g3, outer:2 } : { xa:2*w3+g3, xb:W, outer:1 };
+  }
   const gap = MIN*0.03;
   return pl.i===0 ? { xa:0, xb:W/2-gap, outer:-1 } : { xa:W/2+gap, xb:W, outer:1 };
 }
@@ -1159,6 +1224,7 @@ function candidatePos(r, edgePref, z){
   const u = Math.random();
   if(z.outer===-1) return u<0.40 ? top() : u<0.85 ? left() : bottom();   // まんなか側には出さない
   if(z.outer===1)  return u<0.40 ? top() : u<0.85 ? right() : bottom();
+  if(z.outer===2)  return u<0.6 ? top() : bottom();   // まんなかの 人：よこの 人の がわには 出さない
   return u<0.34 ? top() : u<0.62 ? left() : u<0.90 ? right() : bottom();
 }
 
@@ -1192,7 +1258,7 @@ function spawnTarget(pl){
     const ex = sideDir ? (sideDir>0 ? W - r - MIN*0.04 : r + MIN*0.04) : (z.xa+z.xb)/2;
     pos = { x: ex, y: HUDH + r + (H-HUDH-2*r)*Math.random() };
   }
-  const color = handColor(pl, hand || 'R');
+  const color = objColor(pl, hand || 'R');
   targets.push({ x:pos.x, y:pos.y, r, hand, owner:pl, color, age:0, life:LIFE[S.life], state:'in', outT:0, wrongCd:0, spin:Math.random()*Math.PI*2 });
 }
 
@@ -1218,7 +1284,8 @@ function updateTouch(dt, now, cnt){
     if(t.state==='in' && t.age > 0.28) t.state='live';
     if(t.age > t.life){ t.state='out'; t.outT=0; continue; }
     if(t.age < 0.12) continue;
-    const pl = t.owner;
+    for(const pl of whoCan(t.owner)){
+    if(t.state==='hit') break;
     if(!pl.active) continue;
     for(const h of ['R','L']){
       const hd = pl.hands[h];
@@ -1227,10 +1294,11 @@ function updateTouch(dt, now, cnt){
       if(d > t.r + hr*0.6) continue;
       if(!t.hand || t.hand===h){
         t.state='hit'; pl.score++; pl.byHand[h]++;
-        burst(t.x, t.y, t.color, t.r);
-        floats.push({x:t.x, y:t.y - t.r*0.2, text:'タッチ！', color:'#1E2833', t:0, max:0.8, size:Math.max(26, t.r*0.55)});
+        burst(t.x, t.y, named() ? pl.color : t.color, t.r);
+        if(!whoFloat(pl, t.x, t.y - t.r*0.2, 'タッチ！', Math.max(26, t.r*0.55)))
+          floats.push({x:t.x, y:t.y - t.r*0.2, text:'タッチ！', color:'#1E2833', t:0, max:0.8, size:Math.max(26, t.r*0.55)});
         SFX.hit();
-        pl.spawnT = Math.min(pl.spawnT, 0.35);
+        t.owner.spawnT = Math.min(t.owner.spawnT, 0.35);
         break;
       }else if(t.wrongCd<=0){
         t.wrongCd = 1.4;
@@ -1238,6 +1306,7 @@ function updateTouch(dt, now, cnt){
         floats.push({x:t.x, y:t.y - t.r - 24, text:need+'で さわってね', color:t.color, t:0, max:1.4, size:Math.max(24, MIN*0.04)});
         missFx(t.x, t.y, t.r); SFX.wrong();
       }
+    }
     }
   }
   targets = targets.filter(t=> t.state!=='hit' && !(t.state==='out' && t.outT>0.35));
@@ -1360,35 +1429,39 @@ function updateChase(dt, now){
     c.trail.push({x, y, t:now}); while(c.trail.length && now - c.trail[0].t > 600) c.trail.shift();
 
     // 手が重なっている時間でポイント
-    c.on = false; let onHand = null;
-    if(pl.active){
+    c.on = false; let onHand = null, onPl = null;
+    for(const q of whoCan(pl)){
+      if(!q.active || c.on) continue;
       for(const h of ['R','L']){
         if(c.hand && c.hand!==h) continue;
-        const hd = pl.hands[h];
+        const hd = q.hands[h];
         if(!hd.seen || hd.a < 0.5) continue;
-        if(Math.hypot(hd.x-x, hd.y-y) < r + hr*0.5){ c.on = true; onHand = h; break; }
+        if(Math.hypot(hd.x-x, hd.y-y) < r + hr*0.5){ c.on = true; onHand = h; onPl = q; break; }
       }
     }
     if(c.on){
       c.hold += dt;
-      if(Math.random() < dt*30) spark(x + (Math.random()-0.5)*r, y + (Math.random()-0.5)*r, c.color||handColor(pl, onHand), 1, 1);
+      if(Math.random() < dt*30) spark(x + (Math.random()-0.5)*r, y + (Math.random()-0.5)*r, named() ? onPl.color : (c.color||handColor(pl, onHand)), 1, 1);
       if(c.hold >= 1){
         c.hold -= 1;
-        if(S.mode==='stop') pl.points = (pl.points||0) + 1; else { pl.score++; pl.byHand[onHand]++; }
-        burst(x, y, handColor(pl, c.hand||onHand), r*0.8);
-        floats.push({x, y:y - r - 12, text:'+1', color:'#1E2833', t:0, max:0.8, size:Math.max(30, r*0.6)});
+        if(S.mode==='stop') onPl.points = (onPl.points||0) + 1; else { onPl.score++; onPl.byHand[onHand]++; }
+        burst(x, y, named() ? onPl.color : handColor(pl, c.hand||onHand), r*0.8);
+        if(!whoFloat(onPl, x, y - r - 12, '+1', Math.max(30, r*0.6)))
+          floats.push({x, y:y - r - 12, text:'+1', color:'#1E2833', t:0, max:0.8, size:Math.max(30, r*0.6)});
         SFX.hit();
       }
     }else{
       c.hold = Math.max(0, c.hold - dt*0.15);
     }
-    c.color = handColor(pl, c.hand || 'R');
+    c.color = objColor(pl, c.hand || 'R');
+    // みんなの 的：いま さわっている 人の 色を 出す
+    c.onColor = (openAll() && c.on) ? onPl.color : null;
   }
 }
 function drawChase(now){
   const r = MIN*SIZE_R[S.size];
   for(const c of chasers){
-    const color = c.color || handColor(c.pl, c.hand||'R');
+    const color = c.color || handColor(c.pl, c.hand||'R'), ring = c.onColor || color;
     const lw = Math.max(4, r*0.11);
     ctx.save();
     // うごいた あと
@@ -1400,7 +1473,7 @@ function drawChase(now){
     ctx.globalAlpha = 1;
     const s = c.on ? 1.12 + Math.sin(now/90)*0.03 : 1 + Math.sin(now/260)*0.03;
     const rr = r*s;
-    if(c.on){ const g = glowSprite(color), gs = rr*2.4; ctx.drawImage(g, c.x-gs, c.y-gs, gs*2, gs*2); }
+    if(c.on){ const g = glowSprite(ring), gs = rr*2.4; ctx.drawImage(g, c.x-gs, c.y-gs, gs*2, gs*2); }
     shapePath(ctx, S.shape, c.x, c.y, rr + lw*0.9); ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.fill();
     shapePath(ctx, S.shape, c.x, c.y, rr); ctx.fillStyle = color; ctx.fill();
     // 1ポイントまでの すすみぐあい
@@ -1408,7 +1481,7 @@ function drawChase(now){
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth = lw*1.2; ctx.stroke();
     if(c.hold > 0.01){
       ctx.beginPath(); ctx.arc(c.x, c.y, rr + lw*2.6, -Math.PI/2, -Math.PI/2 + Math.PI*2*c.hold);
-      ctx.strokeStyle = color; ctx.lineWidth = lw*1.2; ctx.lineCap='round'; ctx.stroke();
+      ctx.strokeStyle = ring; ctx.lineWidth = lw*1.2; ctx.lineCap='round'; ctx.stroke();
     }
     if(c.hand){
       const fs = Math.round(r*(S.shape==='star'?0.36:0.44));
@@ -1527,9 +1600,10 @@ function updateSlash(dt, now){
     it.age += dt; it.rot += it.spin*dt;
     it.vy += it.g*dt; it.x += it.vx*dt; it.y += it.vy*dt;
     if(it.kind==='balloon'){ it.x += Math.sin(now/600 + it.sway)*MIN*0.0006*60*dt; it.rot = Math.sin(now/700 + it.sway)*0.12; }
-    if(it.dead) continue;
-    const pl = it.pl;
-    if(!pl.active || it.age < 0.15) continue;
+    if(it.dead || it.age < 0.15) continue;
+    for(const pl of whoCan(it.pl)){
+    if(it.dead) break;
+    if(!pl.active) continue;
     for(const h of ['R','L']){
       const hd = pl.hands[h];
       if(!hd.seen || hd.a < 0.5) continue;
@@ -1543,8 +1617,9 @@ function updateSlash(dt, now){
         if(hintCd<=0){ hintCd = 1.6; floats.push({x:it.x, y:it.y - it.r - 26, text:(it.hand==='R'?'みぎて':'ひだりて')+'で きってね', color:handColor(pl,it.hand), t:0, max:1.3, size:Math.max(24, MIN*0.038)}); missFx(it.x, it.y, it.r); SFX.wrong(); }
         continue;
       }
-      cutItem(it, hd, h);
+      cutItem(it, hd, h, pl);
       break;
+    }
     }
   }
   items = items.filter(it=> !it.dead && it.y < H + it.r*2.5 && it.y > -it.r*3 && (it.xmin==null || (it.x > it.xmin && it.x < it.xmax)));
@@ -1553,9 +1628,10 @@ function updateSlash(dt, now){
   for(const f of slashFx) f.t += dt;
   slashFx = slashFx.filter(f=> f.t < f.max);
 }
-function cutItem(it, hd, h){
+function cutItem(it, hd, h, who){
   it.dead = true;
-  const pl = it.pl; pl.score++; pl.byHand[h]++;
+  const pl = who || it.pl; pl.score++; pl.byHand[h]++;
+  if(whoFloat(pl, it.x, it.y - it.r - 16, '+1', Math.max(30, it.r*0.6))) particles.push({ring:true, x:it.x, y:it.y, life:0, max:0.5, color:pl.color, r0:it.r*1.1});
   const ang = Math.atan2(hd.y-hd.py, hd.x-hd.px);
   const nx = -Math.sin(ang), ny = Math.cos(ang), sp = MIN*0.35;
   if(it.kind==='balloon'){
@@ -1654,7 +1730,7 @@ function drawSlash(now){
       ctx.beginPath(); ctx.arc(0, 0, it.r*1.25, 0, Math.PI*2);
       ctx.fillStyle = handColor(it.pl, it.hand); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
     }
-    if(two()){ ctx.beginPath(); ctx.arc(0, 0, it.r*1.22, 0, Math.PI*2); ctx.lineWidth=Math.max(4, it.r*0.09); ctx.strokeStyle=it.pl.color; ctx.globalAlpha=0.8; ctx.stroke(); ctx.globalAlpha=1; }
+    if(multi() && !openAll()){ ctx.beginPath(); ctx.arc(0, 0, it.r*1.22, 0, Math.PI*2); ctx.lineWidth=Math.max(4, it.r*0.09); ctx.strokeStyle=it.pl.color; ctx.globalAlpha=0.8; ctx.stroke(); ctx.globalAlpha=1; }
     ctx.rotate(it.rot);
     drawItemShape(ctx, it.kind, it.r, it.color);
     ctx.restore();
@@ -1732,7 +1808,7 @@ function spawnPair(pl){
   const z = zoneOf(pl), r = MIN*SIZE_R[S.size], m = r + MIN*0.035;
   const xa = z.xa + m, xb = z.xb - m, y0 = HUDH + r + 8, y1 = H - m;
   const zw = xb - xa, zh = y1 - y0;
-  let cx = two() ? (z.xa+z.xb)/2 : (pl.active ? pl.cx : W/2);
+  let cx = split() ? (z.xa+z.xb)/2 : (pl.active ? pl.cx : W/2);
   cx = Math.max(xa + zw*0.3, Math.min(xb - zw*0.3, cx));
   // ふたつの 的の きょりは、その人の かたはばを もとに、両手が とどく はんいに する
   // （両うでを ひろげた はばは かたはばの 約3ばい。よゆうを みて 2.4ばいまで）
@@ -1778,7 +1854,7 @@ function spawnPair(pl){
     // たてのときは どちらでも。クロスのときは 右手が 左、左手が 右
     if(cross || (tate && Math.random()<0.5)){ const t=hA; hA=hB; hB=t; }
   }
-  const mk = (p,h)=>({x:p.x, y:p.y, r, hand:h, color:handColor(pl, h||'R'), lastT:-1e9, by:null});
+  const mk = (p,h)=>({x:p.x, y:p.y, r, hand:h, color:objColor(pl, h||'R'), lastT:-1e9, by:null, byPl:null});
   pairs.push({pl, a:mk(A,hA), b:mk(B,hB), age:0, state:'in', outT:0, hintCd:0, wrongCd:0});
 }
 function updateBoth(dt, now){
@@ -1793,21 +1869,26 @@ function updateBoth(dt, now){
     if(p.age < 0.3) continue;
     const pl = p.pl;
     for(const t of [p.a, p.b]){
-      const h = touchingHand(pl, t.x, t.y, t.r);
+      let h = null, who = null;
+      for(const q of whoCan(pl)){ h = touchingHand(q, t.x, t.y, t.r); if(h){ who = q; break; } }
       if(!h) continue;
       if(t.hand && t.hand!==h){
         if(p.wrongCd<=0){ p.wrongCd=1.4; addFloat(t.x, t.y - t.r - 26, (t.hand==='R'?'みぎて':'ひだりて')+'で さわってね', t.color); missFx(t.x, t.y, t.r); SFX.wrong(); }
         continue;
       }
       if(now - t.lastT > 450) tone(740,.08,'triangle',.15);
-      t.lastT = now; t.by = h;
+      t.lastT = now; t.by = h; t.byPl = who;
     }
     const aOn = now - p.a.lastT < 450, bOn = now - p.b.lastT < 450;
-    if(aOn && bOn && p.a.by !== p.b.by){
-      p.state='out'; p.outT=0; pl.score++;
-      burst(p.a.x, p.a.y, p.a.color, p.a.r); burst(p.b.x, p.b.y, p.b.color, p.b.r);
-      starBurst(p.a.x, p.a.y, p.a.color, p.a.r); starBurst(p.b.x, p.b.y, p.b.color, p.b.r);
-      addFloat((p.a.x+p.b.x)/2, (p.a.y+p.b.y)/2, 'そろった！', '#1E2833', Math.max(32, p.a.r*0.6), 0.9);
+    // おなじ 人の 右手と 左手で そろえる
+    if(aOn && bOn && p.a.by !== p.b.by && p.a.byPl === p.b.byPl){
+      const who = p.a.byPl || pl;
+      p.state='out'; p.outT=0; who.score++;
+      const ca = named() ? who.color : p.a.color, cb = named() ? who.color : p.b.color;
+      burst(p.a.x, p.a.y, ca, p.a.r); burst(p.b.x, p.b.y, cb, p.b.r);
+      starBurst(p.a.x, p.a.y, ca, p.a.r); starBurst(p.b.x, p.b.y, cb, p.b.r);
+      if(!whoFloat(who, (p.a.x+p.b.x)/2, (p.a.y+p.b.y)/2, 'そろった！', Math.max(32, p.a.r*0.6)))
+        addFloat((p.a.x+p.b.x)/2, (p.a.y+p.b.y)/2, 'そろった！', '#1E2833', Math.max(32, p.a.r*0.6), 0.9);
       SFX.hit(); pl.spawnT = 0.45;
     }else if((aOn || bOn) && p.hintCd<=0){
       p.hintCd = 2.5; const t = aOn ? p.b : p.a;
@@ -1871,6 +1952,9 @@ function orderRound(pl){
   if(pl.ordLastNext!=null){ pl.ordLast = pl.ordLastNext; pl.ordLastNext = null; }   // さいごまで いったら はじめに もどる
   pl.ordRound = rd;
   const z = zoneOf(pl);
+  // さんにんの ときは、ほかの 人の 的と かさならないように する
+  const others = [];
+  for(const q of players) if(q!==pl && q.ord) for(const t of q.ord.toks) if(!t.done) others.push(t);
   let r = MIN*SIZE_R[S.size], toks = [];
   for(let tries=0; tries<10; tries++){
     toks = []; let fail = false;
@@ -1879,7 +1963,7 @@ function orderRound(pl){
       let pos = null;
       for(let k=0;k<100;k++){
         const p = {x:x0 + Math.random()*Math.max(1,x1-x0), y:y0 + Math.random()*Math.max(1,y1-y0)};
-        if(toks.every(t=>Math.hypot(t.x-p.x, t.y-p.y) > r*2.4)){ pos = p; break; }
+        if(toks.every(t=>Math.hypot(t.x-p.x, t.y-p.y) > r*2.4) && others.every(t=>Math.hypot(t.x-p.x, t.y-p.y) > (r+t.r)*1.2)){ pos = p; break; }
       }
       if(!pos){ fail = true; break; }
       toks.push({label:seq[i], i, x:pos.x, y:pos.y, r, done:false, doneT:0, wrongCd:0, age:0});
@@ -1889,8 +1973,15 @@ function orderRound(pl){
   }
   pl.ord = {toks, next:0, wait:0, hintCd:0};
 }
+// さんにんで 画面を つかう ときの、上の 文字の 場所
+function labelX(pl){
+  if(shared() && !openAll()) return W*(pl.i+1)/(players.length+1);
+  const z = zoneOf(pl); return split() ? (z.xa+z.xb)/2 : W/2;
+}
+// じゅんばん：みんなの 的の ときは ひとつの ならびを みんなで タッチする
+const ordOwners = ()=> openAll() ? [players[0]] : players;
 function updateOrder(dt, now){
-  for(const pl of players){
+  for(const pl of ordOwners()){
     if(!pl.ord) orderRound(pl);
     const o = pl.ord; o.hintCd = Math.max(0, o.hintCd-dt);
     if(o.wait > 0){ o.wait -= dt; if(o.wait <= 0) orderRound(pl); continue; }
@@ -1898,17 +1989,21 @@ function updateOrder(dt, now){
       t.age += dt; t.wrongCd = Math.max(0, t.wrongCd-dt); if(t.shake) t.shake = Math.max(0, t.shake-dt);
       if(t.done){ t.doneT += dt; continue; }
       if(t.age < 0.3) continue;
-      const h = touchingHand(pl, t.x, t.y, t.r);
+      let h = null, who = pl;
+      for(const q of whoCan(pl)){ h = touchingHand(q, t.x, t.y, t.r); if(h){ who = q; break; } }
       if(!h) continue;
       if(t.i === o.next){
-        t.done = true; o.next++; pl.score++; pl.byHand[h]++;
-        burst(t.x, t.y, handColor(pl,h), t.r); starBurst(t.x, t.y, handColor(pl,h), t.r);
+        t.done = true; o.next++; who.score++; who.byHand[h]++;
+        burst(t.x, t.y, handColor(who,h), t.r); starBurst(t.x, t.y, handColor(who,h), t.r);
+        whoFloat(who, t.x, t.y - t.r - 20, '+1');
         tone(523*Math.pow(2, Math.min(t.i,12)/12), .18, 'triangle', .22);
         if(o.next >= o.toks.length){
-          pl.rounds = (pl.rounds||0) + 1; o.wait = 1.6; pl.ordRound = (pl.ordRound||0) + 1;
-          const z = zoneOf(pl);
-          addFloat((z.xa+z.xb)/2, H*0.5, 'ぜんぶ できた！', handColor(pl,'R'), Math.max(44, MIN*0.08), 1.5);
-          confetti(z.xa, z.xb, two() ? 40 : 70); SFX.clear();
+          o.wait = 1.6; pl.ordRound = (pl.ordRound||0) + 1;
+          if(openAll()) players.forEach(q=>{ q.rounds = (q.rounds||0) + 1; }); else pl.rounds = (pl.rounds||0) + 1;
+          const z = zoneOf(pl), cx = labelX(pl);
+          addFloat(cx, H*0.5, 'ぜんぶ できた！', openAll() ? '#1E2833' : handColor(pl,'R'), Math.max(44, MIN*0.08), 1.5);
+          if(shared() && !openAll()) confetti(cx - W*0.15, cx + W*0.15, 40); else confetti(z.xa, z.xb, two() ? 40 : 70);
+          SFX.clear();
         }
       }else if(t.wrongCd<=0 && o.hintCd<=0){
         t.wrongCd = 1.5; o.hintCd = 1.0;
@@ -1925,9 +2020,9 @@ function darkHex(c, k){
   return '#'+f(n>>16&255)+f(n>>8&255)+f(n&255);
 }
 function drawOrder(now){
-  for(const pl of players){
+  for(const pl of ordOwners()){
     const o = pl.ord; if(!o) continue;
-    const color = handColor(pl, 'R');
+    const color = objColor(pl, 'R');
     for(const t of o.toks){
       const pop = Math.min(1, t.age/0.3), s = t.done ? 0.85 : (0.6 + 0.4*pop);
       if(t.done){
@@ -1943,8 +2038,8 @@ function drawOrder(now){
       }
     }
     if(S.orderHint && o.next < o.toks.length){
-      const z = zoneOf(pl), x = two() ? (z.xa+z.xb)/2 : W/2, y = two() ? HUDH + MIN*0.04 : HUDH*0.5;
-      canvasLabel('つぎは '+o.toks[o.next].label, x, y, Math.max(28, MIN*0.045), '#1E2833');
+      const x = labelX(pl), y = multi() ? HUDH + MIN*0.04 : HUDH*0.5;
+      canvasLabel('つぎは '+o.toks[o.next].label, x, y, Math.max(28, MIN*0.045), (shared() && !openAll()) ? darkHex(pl.color, 0.78) : '#1E2833');
     }
   }
 }
@@ -2001,8 +2096,14 @@ function updateStop(dt, now){
       if(s && !s.moved && Object.keys(s.anch).length){
         pl.score++; pl.stopOK = (pl.stopOK||0) + 1;
         for(const h in s.anch){ const a = s.anch[h]; burst(a.x, a.y, handColor(pl,h), handR()*1.6); }
-        const z = zoneOf(pl); addFloat((z.xa+z.xb)/2, H*0.45, 'ぴたっ！ できた', handColor(pl,'R'), Math.max(44, MIN*0.08), 1.4);
-        confetti(z.xa, z.xb, two() ? 30 : 50);
+        const z = zoneOf(pl);
+        if(shared()){
+          addFloat(pl.cx, Math.max(HUDH + MIN*0.12, pl.cy - (pl.sw||100)*1.6), colorName(pl.color)+' ぴたっ！', darkHex(pl.color, 0.78), Math.max(36, MIN*0.06), 1.4);
+          confetti(pl.cx - W*0.12, pl.cx + W*0.12, 25);
+        }else{
+          addFloat((z.xa+z.xb)/2, H*0.45, 'ぴたっ！ できた', handColor(pl,'R'), Math.max(44, MIN*0.08), 1.4);
+          confetti(z.xa, z.xb, split() ? 30 : 50);
+        }
       }
       pl.stop = null;
     }
@@ -2049,7 +2150,7 @@ function drawStop(now){
   }
   // 上の 小さな 帯（すがたを かくさない）
   const bw = Math.min(W*0.5, MIN*0.62), bh = Math.max(56, MIN*0.075), bx = W/2 - bw/2, by = HUDH + 6;
-  const anyMoved = players.some(p=>p.stop && p.stop.moved), col = anyMoved && !two() ? '#5A6878' : '#E03A3A';
+  const anyMoved = players.some(p=>p.stop && p.stop.moved), col = anyMoved && !multi() ? '#5A6878' : '#E03A3A';
   ctx.save();
   ctx.fillStyle = col; ctx.globalAlpha = 0.92;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, bh/2) : ctx.rect(bx, by, bw, bh); ctx.fill();
@@ -2057,7 +2158,7 @@ function drawStop(now){
   const rem = Math.max(0, 1 - stopSt.t/stopSt.dur);
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx + bh*0.5, by + bh - 9, (bw - bh)*rem, 5);
   ctx.font = '700 '+Math.round(bh*0.5)+'px "BIZ UDPGothic", sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle='#FFFFFF'; ctx.fillText(anyMoved && !two() ? 'うごいちゃった…' : 'ストップ！ そのまま', W/2, by + bh*0.45);
+  ctx.fillStyle='#FFFFFF'; ctx.fillText(anyMoved && !multi() ? 'うごいちゃった…' : 'ストップ！ そのまま', W/2, by + bh*0.45);
   ctx.restore();
 }
 
@@ -2082,13 +2183,18 @@ function sortBoxes(pl){
     const w = zw*0.32, h = hh*0.3, y = H - m - h;
     return [{x:z.xa+m, y, w, h}, {x:z.xb-m-w, y, w, h}];
   }
-  const w = zw*(two() ? 0.3 : 0.22), h = hh*0.27;
+  const w = zw*(split() ? 0.3 : 0.22), h = hh*0.27;
   const midY = HUDH + hh*0.05, lowY = H - m - h;
   const L = {x:z.xa+m, y:midY, w, h}, R = {x:z.xb-m-w, y:midY, w, h};
   if(S.sortN===3) return [L, R, {x:(z.xa+z.xb)/2 - w/2, y:lowY, w, h}];
   return [L, R, {x:z.xa+m, y:lowY, w, h}, {x:z.xb-m-w, y:lowY, w, h}];
 }
-function sortHome(pl){ const z = zoneOf(pl), r = MIN*SIZE_R[S.size]; return {x:(z.xa+z.xb)/2, y:HUDH + r + (H-HUDH)*0.1}; }
+function sortHome(pl){
+  const z = zoneOf(pl), r = MIN*SIZE_R[S.size];
+  // さんにんの ときは、ひだり・まんなか・みぎに ならべて 出す
+  const x = shared() ? W*(0.5 + (pl.i-(players.length-1)/2)*0.18) : (z.xa+z.xb)/2;
+  return {x, y:HUDH + r + (H-HUDH)*0.1};
+}
 function sortSpawn(pl){
   const p = sortPick(), home = sortHome(pl), r = MIN*SIZE_R[S.size];
   pl.sort.item = Object.assign(p, {x:home.x, y:home.y, r, state:'wait', t:0, hand:null, lost:0, idle:0});
@@ -2105,23 +2211,25 @@ function updateSort(dt, now){
       it.x = home.x; it.y = home.y + Math.sin(now/300)*it.r*0.08;
       it.idle += dt;
       if(it.t > 0.3){
-        const h = touchingHand(pl, it.x, it.y, it.r*1.1);
-        if(h){ it.state='held'; it.hand=h; it.lost=0; it.idle=0; tone(700,.08,'triangle',.18); }
+        let h = null, who = pl;
+        for(const q of whoCan(pl)){ h = touchingHand(q, it.x, it.y, it.r*1.1); if(h){ who = q; break; } }
+        if(h){ it.state='held'; it.hand=h; it.holder=who; it.lost=0; it.idle=0; tone(700,.08,'triangle',.18); }
       }
       if(it.idle > 6 && s.hintCd<=0){ s.hintCd = 6; addFloat(it.x, it.y + it.r + 30, 'てで さわって はこんでね', '#1E2833'); }
     }else if(it.state==='held'){
-      const hd = pl.hands[it.hand];
-      if(!pl.active || !hd.seen){ it.lost += dt; if(it.lost > 0.4) it.state='back'; }
+      const hp = it.holder || pl, hd = hp.hands[it.hand];
+      if(!hp.active || !hd.seen){ it.lost += dt; if(it.lost > 0.4) it.state='back'; }
       else{
         it.lost = 0; const f = 1 - Math.exp(-dt*22);
         it.x += (hd.x-it.x)*f; it.y += (hd.y-it.y)*f;
         for(let k=0;k<boxes.length;k++){
           if(!inBox(it.x, it.y, boxes[k])) continue;
           if(k === it.cat){
-            it.state='in'; it.t=0; it.box=boxes[k]; pl.score++; pl.byHand[it.hand]++;
-            burst(boxes[k].x+boxes[k].w/2, boxes[k].y+boxes[k].h/2, handColor(pl, it.hand), Math.min(boxes[k].w, boxes[k].h)*0.4);
-            starBurst(boxes[k].x+boxes[k].w/2, boxes[k].y+boxes[k].h/2, handColor(pl, it.hand), it.r);
-            addFloat(boxes[k].x+boxes[k].w/2, boxes[k].y - 24, 'せいかい！', '#1E2833', Math.max(32, MIN*0.05), 1.0);
+            it.state='in'; it.t=0; it.box=boxes[k]; hp.score++; hp.byHand[it.hand]++;
+            burst(boxes[k].x+boxes[k].w/2, boxes[k].y+boxes[k].h/2, handColor(hp, it.hand), Math.min(boxes[k].w, boxes[k].h)*0.4);
+            starBurst(boxes[k].x+boxes[k].w/2, boxes[k].y+boxes[k].h/2, handColor(hp, it.hand), it.r);
+            if(!whoFloat(hp, boxes[k].x+boxes[k].w/2, boxes[k].y - 24, 'せいかい！', Math.max(32, MIN*0.05)))
+              addFloat(boxes[k].x+boxes[k].w/2, boxes[k].y - 24, 'せいかい！', '#1E2833', Math.max(32, MIN*0.05), 1.0);
             SFX.hit();
           }else{
             it.state='back';
@@ -2155,8 +2263,10 @@ function drawSort(now){
   const cats = sortCats();
   for(const pl of players){
     const boxes = sortBoxes(pl), it = pl.sort && pl.sort.item;
-    boxes.forEach((b,k)=>{
-      const hover = it && it.state==='held' && inBox(it.x, it.y, b);
+    // さんにんの ときは はこが おなじ なので、1かいだけ かく
+    if(!shared() || pl===players[0]) boxes.forEach((b,k)=>{
+      const hover = shared() ? players.some(q=>{ const j = q.sort && q.sort.item; return j && j.state==='held' && inBox(j.x, j.y, b); })
+                            : (it && it.state==='held' && inBox(it.x, it.y, b));
       const bc = S.sortSet==='color' ? cats[k][1] : '#5A6878';
       ctx.save();
       const rr = Math.min(b.w, b.h)*0.12;
@@ -2175,7 +2285,9 @@ function drawSort(now){
     if(it.state==='wait' && it.t < 0.3) sc = 0.5 + 0.5*Math.min(1, it.t/0.3);
     if(it.state==='in') sc = Math.max(0.1, 1 - it.t/0.45);
     ctx.save(); ctx.translate(it.x, it.y);
-    if(it.state==='held'){ const g = glowSprite(handColor(pl, it.hand)), gs = it.r*2.4; ctx.drawImage(g, -gs, -gs, gs*2, gs*2); }
+    if(it.state==='held'){ const g = glowSprite(handColor(it.holder || pl, it.hand)), gs = it.r*2.4; ctx.drawImage(g, -gs, -gs, gs*2, gs*2); }
+    // さんにんで じぶんの 色だけの ときは、だれの ものか わかるように わを つける
+    if(shared() && !openAll() && it.state!=='in'){ ctx.beginPath(); ctx.arc(0, 0, it.r*1.3, 0, Math.PI*2); ctx.lineWidth=Math.max(5, it.r*0.12); ctx.strokeStyle=pl.color; ctx.globalAlpha=0.9; ctx.stroke(); ctx.globalAlpha=1; }
     ctx.scale(sc, sc); drawSortItem(ctx, it, it.r);
     ctx.restore();
   }
@@ -2262,37 +2374,46 @@ function traceNew(pl){
   const hgt = Math.min(y1-y0, (x1-x0)/asp)*0.95, wid = hgt*asp;
   const ox = (x0+x1)/2 - wid/2, oy = (y0+y1)/2 - hgt/2, sp = MIN*0.016;
   const px = strokes.map(s=>resample(s.map(([x,y])=>[ox + x*wid, oy + y*hgt]), sp));
-  pl.tr = {name, cat, strokes:px, si:0, pi:0, done:false, doneT:0, idle:0, hintCd:3, sp, lastHand:'R'};
+  pl.tr = {name, cat, strokes:px, si:0, pi:0, done:false, doneT:0, idle:0, hintCd:3, sp, lastHand:'R', lastPl:pl, by:new Set()};
 }
+// なぞり：さんにんの ときは ひとつの 形を みんなで なぞる
+const trOwners = ()=> shared() ? [players[0]] : players;
 function updateTrace(dt, now){
   const tol = MIN*TRACE_TW[S.traceWidth];
-  for(const pl of players){
+  for(const pl of trOwners()){
     if(!pl.tr) traceNew(pl);
     const T = pl.tr;
     if(T.done){ T.doneT += dt; if(T.doneT > 1.5) traceNew(pl); continue; }
     T.idle += dt; T.hintCd = Math.max(0, T.hintCd-dt);
     const pts = T.strokes[T.si], look = Math.max(3, Math.ceil(tol*1.5/T.sp));
-    let best = -1, bh = null;
-    if(pl.active){
+    let best = -1, bh = null, bp = pl;
+    for(const q of (shared() ? players : [pl])){
+      if(!q.active) continue;
       for(const h of ['R','L']){
         if(!usesHand(h)) continue;
-        const hd = pl.hands[h]; if(!hd.seen || hd.a < 0.5) continue;
+        const hd = q.hands[h]; if(!hd.seen || hd.a < 0.5) continue;
         for(let j=T.pi; j<=Math.min(T.pi+look, pts.length-1); j++){
-          if(Math.hypot(hd.x-pts[j][0], hd.y-pts[j][1]) < tol && j > best){ best = j; bh = h; }
+          if(Math.hypot(hd.x-pts[j][0], hd.y-pts[j][1]) < tol && j > best){ best = j; bh = h; bp = q; }
         }
       }
     }
     if(best >= T.pi){
-      T.pi = best + 1; T.idle = 0; T.lastHand = bh;
-      if(Math.random() < 0.6) spark(pts[best][0], pts[best][1], handColor(pl, bh), 2, 1);
+      T.pi = best + 1; T.idle = 0; T.lastHand = bh; T.lastPl = bp; T.by.add(bp);
+      if(Math.random() < 0.6) spark(pts[best][0], pts[best][1], handColor(bp, bh), 2, 1);
     }
     if(T.pi >= pts.length){
       T.si++; T.pi = 0;
       if(T.si >= T.strokes.length){
-        T.done = true; T.doneT = 0; pl.score++; pl.byHand[T.lastHand]++;
-        T.strokes.forEach(s=>{ for(let i=0;i<s.length;i+=Math.max(1, Math.floor(s.length/8))) burst(s[i][0], s[i][1], handColor(pl, T.lastHand), tol*0.6); });
-        const z = zoneOf(pl); addFloat((z.xa+z.xb)/2, H*0.5, 'できた！', handColor(pl,'R'), Math.max(48, MIN*0.09), 1.4);
-        confetti(z.xa, z.xb, two() ? 40 : 70); SFX.clear();
+        T.done = true; T.doneT = 0;
+        if(shared()){
+          // なぞった 人 みんなに 1つ
+          T.by.forEach(q=>{ q.score++; q.byHand[T.lastHand]++; });
+        }else{ pl.score++; pl.byHand[T.lastHand]++; }
+        T.strokes.forEach(s=>{ for(let i=0;i<s.length;i+=Math.max(1, Math.floor(s.length/8))) burst(s[i][0], s[i][1], handColor(T.lastPl || pl, T.lastHand), tol*0.6); });
+        const z = zoneOf(pl);
+        if(shared()) addFloat(W/2, H*0.5, 'できた！ '+[...T.by].map(q=>colorName(q.color)).join('・'), '#1E2833', Math.max(44, MIN*0.08), 1.6);
+        else addFloat((z.xa+z.xb)/2, H*0.5, 'できた！', handColor(pl,'R'), Math.max(48, MIN*0.09), 1.4);
+        confetti(z.xa, z.xb, split() ? 40 : 70); SFX.clear();
       }else{
         tone(880,.12,'triangle',.2);
       }
@@ -2310,9 +2431,9 @@ function polyline(pts, n){
 }
 function drawTrace(now){
   const tol = MIN*TRACE_TW[S.traceWidth];
-  for(const pl of players){
+  for(const pl of trOwners()){
     const T = pl.tr; if(!T) continue;
-    const color = handColor(pl, T.lastHand || 'R');
+    const color = handColor(T.lastPl || pl, T.lastHand || 'R');
     ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
     // なぞる道
     T.strokes.forEach(s=>{
@@ -2352,7 +2473,7 @@ function drawTrace(now){
     }
     // もじの ときは 上に その もじを 出す
     if(TRACE_CHARS[T.cat]){
-      const z = zoneOf(pl), x = two() ? (z.xa+z.xb)/2 : W/2, y = two() ? HUDH + MIN*0.05 : HUDH*0.5;
+      const z = zoneOf(pl), x = split() ? (z.xa+z.xb)/2 : W/2, y = split() ? HUDH + MIN*0.05 : HUDH*0.5;
       canvasLabel('「'+T.name+'」を なぞろう', x, y, Math.max(28, MIN*0.045), '#1E2833');
     }
     ctx.restore();
@@ -2487,11 +2608,13 @@ function draw(now){
   }
 
   // 2人のときの さかい線
-  if(two() && (phase==='play' || phase==='countdown')){
+  if(split() && (phase==='play' || phase==='countdown')){
     ctx.save();
     players.forEach(pl=>{ const z=zoneOf(pl); ctx.globalAlpha=0.09; ctx.fillStyle=pl.color; ctx.fillRect(z.xa, HUDH, z.xb-z.xa, H-HUDH); });
     ctx.globalAlpha=0.85; ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=lw; ctx.setLineDash([lw*3, lw*3]); ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(W/2, HUDH); ctx.lineTo(W/2, H); ctx.stroke();
+    ctx.beginPath();
+    for(let k=1;k<players.length;k++){ const bx = W*k/players.length; ctx.moveTo(bx, HUDH); ctx.lineTo(bx, H); }
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -2527,6 +2650,24 @@ function draw(now){
 
   // 手
   for(const pl of players) if(pl.active) for(const h of ['L','R']) if(usesHand(h)) drawHand(pl, pl.hands[h], now);
+
+  // さんにんの ときは、あたまの 上に 色の なまえを 出す（だれが どの 色か わかるように）
+  if(named() && colorsFixed && (phase==='play' || phase==='countdown')){
+    for(const pl of players){
+      if(!pl.active || !pl.lm) continue;
+      const n = pl.lm[0], fs = Math.max(24, MIN*0.04);
+      let x = pl.cx, y = pl.cy - (pl.sw||MIN*0.2)*1.9;
+      if(n && n.visibility > 0.4){ const N = toScr(n); x = N.x; y = N.y - (pl.sw||MIN*0.2)*0.9; }
+      y = Math.max(HUDH + fs, y);
+      ctx.save(); ctx.font='700 '+Math.round(fs)+'px "BIZ UDPGothic", sans-serif';
+      const tw = ctx.measureText(colorName(pl.color)).width + fs*0.9, th = fs*1.5;
+      ctx.globalAlpha = 0.92; ctx.fillStyle = darkHex(pl.color, 0.82);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw/2, y - th/2, tw, th, th/2) : ctx.rect(x - tw/2, y - th/2, tw, th); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = '#FFFFFF'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(colorName(pl.color), x, y + 1);
+      ctx.restore();
+    }
+  }
 
   // 文字
   for(const f of floats){
